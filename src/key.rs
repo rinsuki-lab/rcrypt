@@ -44,7 +44,7 @@ impl Key {
         // パスワードが空の場合は全て0の鍵を使用 (テスト用)
         if !password.is_empty() {
             // N=16384 (2^14), r=8, p=1
-            // len=32 はパスワードハッシュ用のパラメータで、scrypt関数のoutput長とは別
+            // len=32 はパスワードハッシュ用のパラメータで、scrypt関数のoutput長とは別 (これはパスワードハッシュには用いないのでランダムな値でOK)
             let params = ScryptParams::new(14, 8, 1, 32).map_err(|_| Error::ScryptError)?;
             scrypt(password.as_bytes(), salt, &params, &mut key_material)
                 .map_err(|_| Error::ScryptError)?;
