@@ -258,7 +258,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rcrypt-rs"
+name = "rcrypt"
 version = "0.1.0"
 dependencies = [
  "crypto_secretbox",
