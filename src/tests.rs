@@ -31,6 +31,9 @@ fn test_decrypt_rclone_file() {
         fs::read("test/encrypted/c2qapvd1peoffj9r5e7d6ucepd2vdf4tcjujlp6ufrrnhjd0g6l0")
             .expect("Failed to read test file");
 
+    // 元ファイルを読み込み
+    let original = fs::read("test/milky-way-nasa.jpg").expect("Failed to read original file");
+
     // パスワード "test" で鍵を導出
     let key = Key::new("test", "").unwrap();
 
@@ -38,9 +41,11 @@ fn test_decrypt_rclone_file() {
     let header = FileHeader::parse(&encrypted_data).unwrap();
 
     // 復号
-    let mut reader = DecryptReader::new(&header, &key, 0, 0, None);
+    let (mut reader, encrypted_range) =
+        DecryptReader::new(&header, &key, 0..original.len() as u64);
+    let encrypted_end = (encrypted_range.end as usize).min(encrypted_data.len());
     let decrypted = reader
-        .decrypt(&encrypted_data[FILE_HEADER_SIZE..])
+        .decrypt(&encrypted_data[encrypted_range.start as usize..encrypted_end])
         .unwrap();
     let final_data = reader.finalize().unwrap();
 
@@ -48,8 +53,65 @@ fn test_decrypt_rclone_file() {
     result.extend(final_data);
 
     // 元ファイルと比較
-    let original = fs::read("test/milky-way-nasa.jpg").expect("Failed to read original file");
     assert_eq!(result, original);
+}
+
+#[test]
+fn test_decrypt_rclone_file_random_range() {
+    use rand::Rng;
+
+    // テストファイルを読み込み
+    let encrypted_data =
+        fs::read("test/encrypted/c2qapvd1peoffj9r5e7d6ucepd2vdf4tcjujlp6ufrrnhjd0g6l0")
+            .expect("Failed to read test file");
+
+    // パスワード "test" で鍵を導出
+    let key = Key::new("test", "").unwrap();
+
+    // ヘッダーをパース
+    let header = FileHeader::parse(&encrypted_data).unwrap();
+
+    // 元ファイルを読み込み
+    let original = fs::read("test/milky-way-nasa.jpg").expect("Failed to read original file");
+    let file_size = original.len() as u64;
+
+    // ランダムな位置とサイズでテスト (複数回実行)
+    let mut rng = rand::rng();
+    for _ in 0..10 {
+        let offset = if file_size > 0 {
+            rng.random_range(0..file_size)
+        } else {
+            0
+        };
+        let max_length = file_size - offset;
+        let length = if max_length > 0 {
+            rng.random_range(0..=max_length)
+        } else {
+            0
+        };
+
+        // 復号
+        let decrypted_range = offset..(offset + length);
+        let (mut reader, encrypted_range) =
+            DecryptReader::new(&header, &key, decrypted_range);
+        let encrypted_slice = &encrypted_data
+            [encrypted_range.start as usize..encrypted_range.end as usize];
+        let decrypted = reader.decrypt(encrypted_slice).unwrap();
+        let final_data = reader.finalize().unwrap();
+
+        let mut result = decrypted;
+        result.extend(final_data);
+
+        // 元ファイルの対応する範囲と比較
+        let expected = &original[offset as usize..(offset + length) as usize];
+        assert_eq!(
+            result,
+            expected,
+            "Mismatch at offset {} with length {}",
+            offset,
+            length
+        );
+    }
 }
 
 #[test]
@@ -65,8 +127,12 @@ fn test_encrypt_decrypt_roundtrip() {
 
     // 復号
     let parsed_header = FileHeader::parse(&encrypted).unwrap();
-    let mut reader = DecryptReader::new(&parsed_header, &key, 0, 0, None);
-    let decrypted = reader.decrypt(&encrypted[FILE_HEADER_SIZE..]).unwrap();
+    let (mut reader, encrypted_range) =
+        DecryptReader::new(&parsed_header, &key, 0..original_data.len() as u64);
+    let encrypted_end = (encrypted_range.end as usize).min(encrypted.len());
+    let decrypted = reader
+        .decrypt(&encrypted[encrypted_range.start as usize..encrypted_end])
+        .unwrap();
     let final_data = reader.finalize().unwrap();
 
     let mut result = decrypted;
@@ -89,8 +155,12 @@ fn test_encrypt_decrypt_large_data() {
 
     // 復号
     let parsed_header = FileHeader::parse(&encrypted).unwrap();
-    let mut reader = DecryptReader::new(&parsed_header, &key, 0, 0, None);
-    let decrypted = reader.decrypt(&encrypted[FILE_HEADER_SIZE..]).unwrap();
+    let (mut reader, encrypted_range) =
+        DecryptReader::new(&parsed_header, &key, 0..original_data.len() as u64);
+    let encrypted_end = (encrypted_range.end as usize).min(encrypted.len());
+    let decrypted = reader
+        .decrypt(&encrypted[encrypted_range.start as usize..encrypted_end])
+        .unwrap();
     let final_data = reader.finalize().unwrap();
 
     let mut result = decrypted;

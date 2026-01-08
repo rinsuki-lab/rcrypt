@@ -13,51 +13,6 @@ use super::nonce::{add_to_nonce, increment_nonce};
 use crate::error::{Error, Result};
 use crate::key::Key;
 
-/// 復号後のファイル範囲から、暗号化ファイルの読み取り範囲を計算する結果
-#[derive(Debug, Clone)]
-pub struct DecryptRange {
-    /// 暗号化ファイルで読み取るべき範囲
-    pub encrypted_range: std::ops::Range<u64>,
-    /// 最初のブロックから破棄すべきバイト数
-    pub discard: u64,
-    /// 開始ブロック番号 (nonceのインクリメントに使用)
-    pub start_block: u64,
-}
-
-/// 復号後のファイル範囲から、暗号化ファイルの読み取り範囲を計算する
-///
-/// # Arguments
-/// * `decrypted_range` - 復号後のファイルで読みたい範囲
-///
-/// # Returns
-/// 暗号化ファイルでの読み取り範囲と付随情報
-pub fn calculate_encrypted_range(decrypted_range: std::ops::Range<u64>) -> DecryptRange {
-    let offset = decrypted_range.start;
-    let limit = decrypted_range.end - decrypted_range.start;
-
-    // 必要なブロック番号と、そのブロック内での破棄バイト数
-    let start_block = offset / BLOCK_DATA_SIZE as u64;
-    let discard = offset % BLOCK_DATA_SIZE as u64;
-
-    // 暗号化ファイルでのオフセット
-    let encrypted_offset = FILE_HEADER_SIZE as u64 + start_block * BLOCK_SIZE as u64;
-
-    // 必要なブロック数を計算
-    let bytes_in_first_block = BLOCK_DATA_SIZE as u64 - discard;
-    let remaining_bytes = limit.saturating_sub(bytes_in_first_block);
-
-    let additional_blocks = remaining_bytes.div_ceil(BLOCK_DATA_SIZE as u64);
-    let total_blocks = 1 + additional_blocks;
-
-    let encrypted_length = total_blocks * BLOCK_SIZE as u64;
-
-    DecryptRange {
-        encrypted_range: encrypted_offset..(encrypted_offset + encrypted_length),
-        discard,
-        start_block,
-    }
-}
-
 /// ストリーミング復号用のReader
 pub struct DecryptReader {
     /// 暗号化用の鍵
@@ -80,30 +35,47 @@ impl DecryptReader {
     /// # Arguments
     /// * `header` - ファイルヘッダー
     /// * `key` - 暗号化鍵
-    /// * `start_block` - 開始ブロック番号
-    /// * `discard` - 最初のブロックから破棄すべきバイト数
-    /// * `limit` - 読み取り上限バイト数 (None で無制限)
+    /// * `decrypted_range` - 復号後に読みたい範囲
+    ///
+    /// # Returns
+    /// (DecryptReader, 暗号化ファイルで読み取るべき範囲)
     pub fn new(
         header: &FileHeader,
         key: &Key,
-        start_block: u64,
-        discard: u64,
-        limit: Option<u64>,
-    ) -> Self {
+        decrypted_range: std::ops::Range<u64>,
+    ) -> (Self, std::ops::Range<u64>) {
         let cipher = XSalsa20Poly1305::new((&key.data_key).into());
+
+        let start_block = decrypted_range.start / BLOCK_DATA_SIZE as u64;
+        let discard = decrypted_range.start % BLOCK_DATA_SIZE as u64;
+        let limit = decrypted_range.end - decrypted_range.start;
+
+        // 暗号化ファイルでのオフセット
+        let encrypted_offset = FILE_HEADER_SIZE as u64 + start_block * BLOCK_SIZE as u64;
+
+        // 必要なブロック数を計算
+        let bytes_in_first_block = BLOCK_DATA_SIZE as u64 - discard;
+        let remaining_bytes = limit.saturating_sub(bytes_in_first_block);
+        let additional_blocks = remaining_bytes.div_ceil(BLOCK_DATA_SIZE as u64);
+        let total_blocks = 1 + additional_blocks;
+        let encrypted_length = total_blocks * BLOCK_SIZE as u64;
+
+        let encrypted_range = encrypted_offset..(encrypted_offset + encrypted_length);
 
         // nonceを開始ブロック分進める
         let mut nonce = header.nonce;
         add_to_nonce(&mut nonce, start_block);
 
-        DecryptReader {
+        let reader = DecryptReader {
             cipher,
             nonce,
             buffer: Vec::new(),
             decrypted_buffer: Vec::new(),
             discard,
-            limit,
-        }
+            limit: Some(limit),
+        };
+
+        (reader, encrypted_range)
     }
 
     /// 暗号化データを投入して復号する

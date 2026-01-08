@@ -5,8 +5,7 @@ mod error;
 mod key;
 
 pub use content::{
-    calculate_encrypted_range, decrypted_size, encrypted_size, DecryptRange, DecryptReader,
-    EncryptWriter, FileHeader, FILE_HEADER_SIZE,
+    decrypted_size, encrypted_size, DecryptReader, EncryptWriter, FileHeader, FILE_HEADER_SIZE,
 };
 pub use error::{Error, Result};
 pub use key::Key;
