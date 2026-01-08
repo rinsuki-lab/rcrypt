@@ -1,0 +1,8 @@
+[package]
+name = "rcrypt-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+crypto_secretbox = "0.1.1"
+scrypt = "0.11.0"

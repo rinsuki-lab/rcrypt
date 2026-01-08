@@ -1,0 +1,5 @@
+
+const FILE_MAGIC: &[u8; FILE_MAGIC_SIZE] = b"RCLONE\x00\x00";
+const FILE_MAGIC_SIZE: usize = 8;
+const FILE_NONCE_SIZE: usize = 24;
+const FILE_HEADER_SIZE: usize = FILE_MAGIC_SIZE + FILE_NONCE_SIZE;
