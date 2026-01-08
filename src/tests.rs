@@ -4,7 +4,8 @@ use std::fs;
 
 use crate::content::constants::{BLOCK_DATA_SIZE, BLOCK_HEADER_SIZE, BLOCK_SIZE};
 use crate::content::{
-    decrypted_size, encrypted_size, DecryptReader, EncryptWriter, FileHeader, FILE_HEADER_SIZE,
+    DecryptReader, ENCRYPTED_FILE_HEADER_SIZE, EncryptWriter, FileHeader, decrypted_size,
+    encrypted_size,
 };
 use crate::key::Key;
 
@@ -41,8 +42,7 @@ fn test_decrypt_rclone_file() {
     let header = FileHeader::parse(&encrypted_data).unwrap();
 
     // 復号
-    let (mut reader, encrypted_range) =
-        DecryptReader::new(&header, &key, 0..original.len() as u64);
+    let (mut reader, encrypted_range) = DecryptReader::new(&header, &key, 0..original.len() as u64);
     let encrypted_end = (encrypted_range.end as usize).min(encrypted_data.len());
     let decrypted = reader
         .decrypt(&encrypted_data[encrypted_range.start as usize..encrypted_end])
@@ -92,10 +92,9 @@ fn test_decrypt_rclone_file_random_range() {
 
         // 復号
         let decrypted_range = offset..(offset + length);
-        let (mut reader, encrypted_range) =
-            DecryptReader::new(&header, &key, decrypted_range);
-        let encrypted_slice = &encrypted_data
-            [encrypted_range.start as usize..encrypted_range.end as usize];
+        let (mut reader, encrypted_range) = DecryptReader::new(&header, &key, decrypted_range);
+        let encrypted_slice =
+            &encrypted_data[encrypted_range.start as usize..encrypted_range.end as usize];
         let decrypted = reader.decrypt(encrypted_slice).unwrap();
         let final_data = reader.finalize().unwrap();
 
@@ -105,11 +104,9 @@ fn test_decrypt_rclone_file_random_range() {
         // 元ファイルの対応する範囲と比較
         let expected = &original[offset as usize..(offset + length) as usize];
         assert_eq!(
-            result,
-            expected,
+            result, expected,
             "Mismatch at offset {} with length {}",
-            offset,
-            length
+            offset, length
         );
     }
 }
@@ -172,41 +169,44 @@ fn test_encrypt_decrypt_large_data() {
 #[test]
 fn test_encrypted_size_calculation() {
     // 空ファイル
-    assert_eq!(encrypted_size(0), FILE_HEADER_SIZE as u64);
+    assert_eq!(encrypted_size(0), ENCRYPTED_FILE_HEADER_SIZE as u64);
 
     // 1バイト
     assert_eq!(
         encrypted_size(1),
-        FILE_HEADER_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1
+        ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1
     );
 
     // 1ブロック
     assert_eq!(
         encrypted_size(BLOCK_DATA_SIZE as u64),
-        FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64
+        ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64
     );
 
     // 1ブロック + 1バイト
     assert_eq!(
         encrypted_size(BLOCK_DATA_SIZE as u64 + 1),
-        FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1
+        ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1
     );
 }
 
 #[test]
 fn test_decrypted_size_calculation() {
     // ヘッダーのみ
-    assert_eq!(decrypted_size(FILE_HEADER_SIZE as u64).unwrap(), 0);
+    assert_eq!(
+        decrypted_size(ENCRYPTED_FILE_HEADER_SIZE as u64).unwrap(),
+        0
+    );
 
     // 1バイト
     assert_eq!(
-        decrypted_size(FILE_HEADER_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1).unwrap(),
+        decrypted_size(ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1).unwrap(),
         1
     );
 
     // 1ブロック
     assert_eq!(
-        decrypted_size(FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64).unwrap(),
+        decrypted_size(ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64).unwrap(),
         BLOCK_DATA_SIZE as u64
     );
 }
@@ -228,8 +228,7 @@ fn test_decrypt_rclone_file_with_salt() {
     let header = FileHeader::parse(&encrypted_data).unwrap();
 
     // 復号
-    let (mut reader, encrypted_range) =
-        DecryptReader::new(&header, &key, 0..original.len() as u64);
+    let (mut reader, encrypted_range) = DecryptReader::new(&header, &key, 0..original.len() as u64);
     let encrypted_end = (encrypted_range.end as usize).min(encrypted_data.len());
     let decrypted = reader
         .decrypt(&encrypted_data[encrypted_range.start as usize..encrypted_end])

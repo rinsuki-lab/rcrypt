@@ -7,7 +7,7 @@ mod header;
 mod nonce;
 mod size;
 
-pub use constants::FILE_HEADER_SIZE;
+pub use constants::ENCRYPTED_FILE_HEADER_SIZE;
 pub use decrypt::DecryptReader;
 pub use encrypt::EncryptWriter;
 pub use header::FileHeader;

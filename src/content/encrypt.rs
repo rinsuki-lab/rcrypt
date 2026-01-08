@@ -1,11 +1,11 @@
 //! 暗号化処理
 
 use crypto_secretbox::{
-    aead::{Aead, KeyInit},
     XSalsa20Poly1305,
+    aead::{Aead, KeyInit},
 };
 
-use super::constants::{BLOCK_DATA_SIZE, FILE_NONCE_SIZE};
+use super::constants::{BLOCK_DATA_SIZE, ENCRYPTED_FILE_NONCE_SIZE};
 use super::header::FileHeader;
 use super::nonce::increment_nonce;
 use crate::key::Key;
@@ -15,7 +15,7 @@ pub struct EncryptWriter {
     /// 暗号化用の鍵
     cipher: XSalsa20Poly1305,
     /// 現在のnonce
-    nonce: [u8; FILE_NONCE_SIZE],
+    nonce: [u8; ENCRYPTED_FILE_NONCE_SIZE],
     /// 内部バッファ (未処理の平文データ)
     buffer: Vec<u8>,
     /// ヘッダーが出力済みかどうか

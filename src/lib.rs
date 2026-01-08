@@ -5,11 +5,11 @@ mod error;
 mod key;
 
 pub use content::{
-    decrypted_size, encrypted_size, DecryptReader, EncryptWriter, FileHeader, FILE_HEADER_SIZE,
+    DecryptReader, ENCRYPTED_FILE_HEADER_SIZE, EncryptWriter, FileHeader, decrypted_size,
+    encrypted_size,
 };
 pub use error::{Error, Result};
 pub use key::Key;
 
 #[cfg(test)]
 mod tests;
-

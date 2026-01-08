@@ -1,6 +1,6 @@
 //! 鍵導出
 
-use scrypt::{scrypt, Params as ScryptParams};
+use scrypt::{Params as ScryptParams, scrypt};
 
 use crate::error::{Error, Result};
 

@@ -1,9 +1,9 @@
 //! nonce操作
 
-use super::constants::FILE_NONCE_SIZE;
+use super::constants::ENCRYPTED_FILE_NONCE_SIZE;
 
 /// nonceを1インクリメントする
-pub fn increment_nonce(nonce: &mut [u8; FILE_NONCE_SIZE]) {
+pub fn increment_nonce(nonce: &mut [u8; ENCRYPTED_FILE_NONCE_SIZE]) {
     for byte in nonce.iter_mut() {
         let (new_val, overflow) = byte.overflowing_add(1);
         *byte = new_val;
@@ -14,7 +14,7 @@ pub fn increment_nonce(nonce: &mut [u8; FILE_NONCE_SIZE]) {
 }
 
 /// nonceに値を加算する
-pub fn add_to_nonce(nonce: &mut [u8; FILE_NONCE_SIZE], mut value: u64) {
+pub fn add_to_nonce(nonce: &mut [u8; ENCRYPTED_FILE_NONCE_SIZE], mut value: u64) {
     let mut carry = 0u16;
     for byte in nonce.iter_mut().take(8) {
         let digit = (value & 0xFF) as u16;

@@ -1,12 +1,13 @@
 //! 復号処理
 
 use crypto_secretbox::{
-    aead::{Aead, KeyInit},
     XSalsa20Poly1305,
+    aead::{Aead, KeyInit},
 };
 
 use super::constants::{
-    BLOCK_DATA_SIZE, BLOCK_HEADER_SIZE, BLOCK_SIZE, FILE_HEADER_SIZE, FILE_NONCE_SIZE,
+    BLOCK_DATA_SIZE, BLOCK_HEADER_SIZE, BLOCK_SIZE, ENCRYPTED_FILE_HEADER_SIZE,
+    ENCRYPTED_FILE_NONCE_SIZE,
 };
 use super::header::FileHeader;
 use super::nonce::{add_to_nonce, increment_nonce};
@@ -18,7 +19,7 @@ pub struct DecryptReader {
     /// 暗号化用の鍵
     cipher: XSalsa20Poly1305,
     /// 現在のnonce
-    nonce: [u8; FILE_NONCE_SIZE],
+    nonce: [u8; ENCRYPTED_FILE_NONCE_SIZE],
     /// 内部バッファ (未処理の暗号化データ)
     buffer: Vec<u8>,
     /// 復号済みデータバッファ
@@ -51,7 +52,7 @@ impl DecryptReader {
         let limit = decrypted_range.end - decrypted_range.start;
 
         // 暗号化ファイルでのオフセット
-        let encrypted_offset = FILE_HEADER_SIZE as u64 + start_block * BLOCK_SIZE as u64;
+        let encrypted_offset = ENCRYPTED_FILE_HEADER_SIZE as u64 + start_block * BLOCK_SIZE as u64;
 
         // 必要なブロック数を計算
         let bytes_in_first_block = BLOCK_DATA_SIZE as u64 - discard;
