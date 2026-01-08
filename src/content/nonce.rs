@@ -1,6 +1,6 @@
 //! nonce操作
 
-use crate::constants::FILE_NONCE_SIZE;
+use super::constants::FILE_NONCE_SIZE;
 
 /// nonceを1インクリメントする
 pub fn increment_nonce(nonce: &mut [u8; FILE_NONCE_SIZE]) {

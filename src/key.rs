@@ -2,8 +2,12 @@
 
 use scrypt::{scrypt, Params as ScryptParams};
 
-use crate::constants::DEFAULT_SALT;
 use crate::error::{Error, Result};
+
+/// Rclone crypt のデフォルトソルト
+pub const DEFAULT_SALT: [u8; 16] = [
+    0xA8, 0x0D, 0xF4, 0x3A, 0x8F, 0xBD, 0x03, 0x08, 0xA7, 0xCA, 0xB8, 0x3E, 0x58, 0x1F, 0x86, 0xB1,
+];
 
 /// 暗号化・復号化に使用する鍵
 ///

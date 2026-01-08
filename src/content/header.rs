@@ -2,7 +2,7 @@
 
 use rand::Rng;
 
-use crate::constants::{FILE_HEADER_SIZE, FILE_MAGIC, FILE_MAGIC_SIZE, FILE_NONCE_SIZE};
+use super::constants::{FILE_HEADER_SIZE, FILE_MAGIC, FILE_MAGIC_SIZE, FILE_NONCE_SIZE};
 use crate::error::{Error, Result};
 
 /// 暗号化ファイルのヘッダー

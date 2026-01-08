@@ -5,10 +5,10 @@ use crypto_secretbox::{
     XSalsa20Poly1305,
 };
 
-use crate::constants::{BLOCK_DATA_SIZE, FILE_NONCE_SIZE};
-use crate::header::FileHeader;
+use super::constants::{BLOCK_DATA_SIZE, FILE_NONCE_SIZE};
+use super::header::FileHeader;
+use super::nonce::increment_nonce;
 use crate::key::Key;
-use crate::nonce::increment_nonce;
 
 /// ストリーミング暗号化用のWriter
 pub struct EncryptWriter {

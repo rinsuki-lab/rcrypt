@@ -2,11 +2,11 @@
 
 use std::fs;
 
-use crate::constants::{BLOCK_DATA_SIZE, BLOCK_HEADER_SIZE, BLOCK_SIZE};
-use crate::{
-    decrypted_size, encrypted_size, DecryptReader, EncryptWriter, FileHeader, Key,
-    FILE_HEADER_SIZE,
+use crate::content::constants::{BLOCK_DATA_SIZE, BLOCK_HEADER_SIZE, BLOCK_SIZE};
+use crate::content::{
+    decrypted_size, encrypted_size, DecryptReader, EncryptWriter, FileHeader, FILE_HEADER_SIZE,
 };
+use crate::key::Key;
 
 #[test]
 fn test_key_derivation() {

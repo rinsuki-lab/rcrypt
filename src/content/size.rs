@@ -1,6 +1,6 @@
 //! サイズ計算
 
-use crate::constants::{BLOCK_DATA_SIZE, BLOCK_HEADER_SIZE, BLOCK_SIZE, FILE_HEADER_SIZE};
+use super::constants::{BLOCK_DATA_SIZE, BLOCK_HEADER_SIZE, BLOCK_SIZE, FILE_HEADER_SIZE};
 use crate::error::{Error, Result};
 
 /// 暗号化後のファイルサイズを計算する
