@@ -210,3 +210,35 @@ fn test_decrypted_size_calculation() {
         BLOCK_DATA_SIZE as u64
     );
 }
+
+#[test]
+fn test_decrypt_rclone_file_with_salt() {
+    // salt付きで暗号化されたテストファイルを読み込み
+    let encrypted_data =
+        fs::read("test/encrypted/697antanr2j8d1ps4kvfkkmspr4o0mefnhctasban58vpau65oqg")
+            .expect("Failed to read test file");
+
+    // 元ファイルを読み込み
+    let original = fs::read("test/milky-way-nasa.jpg").expect("Failed to read original file");
+
+    // パスワード "test" とsalt "testsalt" で鍵を導出
+    let key = Key::new("test", "testsalt").unwrap();
+
+    // ヘッダーをパース
+    let header = FileHeader::parse(&encrypted_data).unwrap();
+
+    // 復号
+    let (mut reader, encrypted_range) =
+        DecryptReader::new(&header, &key, 0..original.len() as u64);
+    let encrypted_end = (encrypted_range.end as usize).min(encrypted_data.len());
+    let decrypted = reader
+        .decrypt(&encrypted_data[encrypted_range.start as usize..encrypted_end])
+        .unwrap();
+    let final_data = reader.finalize().unwrap();
+
+    let mut result = decrypted;
+    result.extend(final_data);
+
+    // 元ファイルと比較
+    assert_eq!(result, original);
+}
