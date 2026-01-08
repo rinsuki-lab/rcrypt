@@ -2,11 +2,8 @@
 
 use std::fs;
 
-use crate::content::constants::{BLOCK_DATA_SIZE, BLOCK_HEADER_SIZE, BLOCK_SIZE};
-use crate::content::{
-    DecryptReader, ENCRYPTED_FILE_HEADER_SIZE, EncryptWriter, FileHeader, decrypted_size,
-    encrypted_size,
-};
+use crate::content::constants::BLOCK_DATA_SIZE;
+use crate::content::{DecryptReader, EncryptWriter, FileHeader, decrypted_size, encrypted_size};
 use crate::key::Key;
 
 #[test]
@@ -167,48 +164,61 @@ fn test_encrypt_decrypt_large_data() {
 }
 
 #[test]
-fn test_encrypted_size_calculation() {
-    // 空ファイル
-    assert_eq!(encrypted_size(0), ENCRYPTED_FILE_HEADER_SIZE as u64);
+fn test_encrypted_decrypted_size_and_roundtrip() {
+    use rand::Rng;
 
-    // 1バイト
-    assert_eq!(
-        encrypted_size(1),
-        ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1
-    );
+    let key = Key::new("test", "salt").unwrap();
+    let mut rng = rand::rng();
 
-    // 1ブロック
-    assert_eq!(
-        encrypted_size(BLOCK_DATA_SIZE as u64),
-        ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64
-    );
+    let max_size = (BLOCK_DATA_SIZE * 2) + 16;
+    let original_data: Vec<u8> = (0..max_size).map(|_| rng.random()).collect(); 
+    let header = FileHeader::generate();
 
-    // 1ブロック + 1バイト
-    assert_eq!(
-        encrypted_size(BLOCK_DATA_SIZE as u64 + 1),
-        ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1
-    );
-}
+    for size in 0..=max_size {
+        let original_data = &original_data[0..size];
+        assert_eq!(original_data.len(), size);
 
-#[test]
-fn test_decrypted_size_calculation() {
-    // ヘッダーのみ
-    assert_eq!(
-        decrypted_size(ENCRYPTED_FILE_HEADER_SIZE as u64).unwrap(),
-        0
-    );
+        // 暗号化
+        let mut writer = EncryptWriter::new(&header, &key);
+        let mut encrypted = writer.encrypt(&original_data);
+        encrypted.extend(writer.finalize());
 
-    // 1バイト
-    assert_eq!(
-        decrypted_size(ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_HEADER_SIZE as u64 + 1).unwrap(),
-        1
-    );
+        // encrypted_size関数が正しいかをチェック
+        assert_eq!(
+            encrypted_size(size as u64),
+            encrypted.len() as u64,
+            "encrypted_size mismatch for size {}",
+            size
+        );
 
-    // 1ブロック
-    assert_eq!(
-        decrypted_size(ENCRYPTED_FILE_HEADER_SIZE as u64 + BLOCK_SIZE as u64).unwrap(),
-        BLOCK_DATA_SIZE as u64
-    );
+        // decrypted_size関数が正しいかをチェック
+        assert_eq!(
+            decrypted_size(encrypted.len() as u64).unwrap(),
+            size as u64,
+            "decrypted_size mismatch for size {}",
+            size
+        );
+
+        // 復号
+        let parsed_header = FileHeader::parse(&encrypted).unwrap();
+        let (mut reader, encrypted_range) =
+            DecryptReader::new(&parsed_header, &key, 0..original_data.len() as u64);
+        let encrypted_end = (encrypted_range.end as usize).min(encrypted.len());
+        let decrypted = reader
+            .decrypt(&encrypted[encrypted_range.start as usize..encrypted_end])
+            .unwrap();
+        let final_data = reader.finalize().unwrap();
+
+        let mut result = decrypted;
+        result.extend(final_data);
+
+        // 最初に生成したデータに戻っているかをチェック
+        assert_eq!(
+            result, original_data,
+            "roundtrip mismatch for size {}",
+            size
+        );
+    }
 }
 
 #[test]
