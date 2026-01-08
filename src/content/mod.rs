@@ -7,6 +7,9 @@ mod header;
 mod nonce;
 mod size;
 
+#[cfg(test)]
+mod tests;
+
 pub use constants::ENCRYPTED_FILE_HEADER_SIZE;
 pub use decrypt::DecryptReader;
 pub use encrypt::EncryptWriter;
